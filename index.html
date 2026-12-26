@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src data: blob:">
+  <title>MinuteMap · Transcript desk</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 40 40" width="36" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#176258"/><path d="M9 24v-8m7 15V9m8 17V14m7 9v-6" stroke="white" stroke-width="4" stroke-linecap="round"/></svg>MinuteMap</div>
+  <nav>
+    <button id="language">中文</button>
+    <button id="load" data-zh="导入文字稿">Import transcript</button>
+    <button id="save" data-zh="保存项目">Save session</button>
+    <button id="export" class="primary" data-zh="导出纪要 ↓">Export notes ↓</button>
+  </nav>
+</header>
+<main>
+  <section class="overview">
+    <small id="origin"></small>
+    <input id="title" maxlength="140" aria-label="Meeting title / 会议名称">
+    <div id="track" aria-label="Transcript segments"></div>
+    <div class="key"><span id="length"></span><span class="mark action" data-zh="待办">Action</span>
+      <span class="mark decision" data-zh="决定">Decision</span><span class="mark note" data-zh="笔记">Note</span></div>
+  </section>
+  <div class="switcher">
+    <button id="terms" aria-pressed="true" data-zh="逐字稿">Transcript</button>
+    <button id="minutes" aria-pressed="false" data-zh="会议纪要">Notes</button>
+  </div>
+  <div class="desk" id="desk" data-view="transcript">
+    <section>
+      <div class="section-head"><h2 data-zh="逐字稿">Transcript</h2>
+        <input id="search" type="search" aria-label="Search / 搜索" placeholder="Find a line"></div>
+      <div id="cues"></div>
+    </section>
+    <section class="sheet">
+      <div class="section-head"><h2 data-zh="会议纪要">Meeting notes</h2>
+        <button id="ics" data-zh="日历 ↓">Calendar ↓</button></div>
+      <div id="filters"></div>
+      <div id="cards"></div>
+    </section>
+  </div>
+  <footer><span data-zh="只在此页面处理。关闭前请保存项目。">Local to this tab. Save a session before closing.</span><span>#deClaude</span></footer>
+</main>
+<dialog id="importer">
+  <div class="section-head"><h2 data-zh="导入文字稿">Import transcript</h2><button id="close" aria-label="Close">×</button></div>
+  <p data-zh="粘贴每行一句的文字，或选择 VTT、SRT、TXT、项目 JSON 文件。用「待办：」和「决定：」标记要点。">Paste one turn per line or open VTT, SRT, TXT or session JSON. Prefix key lines with “Action:” or “Decision:”.</p>
+  <input type="file" id="file" accept=".txt,.srt,.vtt,.json">
+  <textarea id="raw" rows="8" placeholder="[02:41] Kai: Action: @Nia Send the final plan by 2027-03-04" aria-label="Transcript / 文字稿"></textarea>
+  <p data-zh="导入会替换当前内容。需要保留修改时先保存项目。">Import replaces the current meeting. Save your edits first.</p>
+  <p role="alert" id="error"></p>
+  <button class="primary" id="apply" data-zh="导入并替换">Import and replace</button>
+</dialog>
+<div id="message" role="status"></div>
+</body>
+</html>
