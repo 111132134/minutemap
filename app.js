@@ -43,6 +43,9 @@ function notify(text) {
     byId('message').textContent = '';
   }, 4500);
 }
+const playback = createPlayback({ l, notify, redraw: transcript });
+playback.use(session.items);
+
 function label(c, i) {
   return (c.start === null ? '#' + (i + 1) : M.clock(c.start)) + (c.speaker ? '  /  ' + c.speaker : '');
 }
@@ -60,7 +63,10 @@ function choose(i, toNotes) {
   if (toNotes) {
     if (item.kind === 'none') item.kind = 'note';
     filter = 'all';
-  } else byId('search').value = '';
+  } else {
+    byId('search').value = '';
+    playback.seek(item.start);
+  }
   draw();
   view(toNotes);
   const target = byId((toNotes ? 'card' : 'cue') + i);
@@ -84,20 +90,30 @@ function transcript() {
     bar.onclick = () => choose(i, false);
     track.append(bar);
     if (query && !(c.speaker + ' ' + c.text).toLowerCase().includes(query)) return;
-    const btn = node('button', '', 'cue ' + c.kind + (i === selected ? ' active' : ''));
+    const row = node('div', '', 'cueRow ' + c.kind + (i === selected ? ' active' : ''));
+    row.id = 'row' + i;
+    const seekable = playback.attached && c.start !== null;
+    const stamp = node(seekable ? 'button' : 'span', c.start === null ? '#' + (i + 1) : M.clock(c.start), 'stamp');
+    if (seekable) {
+      stamp.title = l('Seek to ', '跳转至 ') + stamp.textContent;
+      stamp.setAttribute('aria-label', stamp.title);
+      stamp.onclick = () => playback.seek(c.start);
+    }
+    const btn = node('button', '', 'cue');
     btn.id = 'cue' + i;
     const quote = node('span', '', 'quote');
     if (c.speaker) quote.append(node('b', c.speaker));
     quote.append(document.createTextNode(c.text));
     btn.append(
-      node('span', c.start == null ? '#' + (i + 1) : M.clock(c.start), 'stamp'),
       quote,
       node('span', c.kind === 'none' ? l('+ Note', '+ 笔记') : names()[c.kind], 'badge')
     );
     btn.onclick = () => choose(i, true);
-    cards.append(btn);
+    row.append(stamp, btn);
+    cards.append(row);
   });
   if (!cards.children.length) cards.append(node('p', l('No matching cues.', '没有匹配的片段。'), 'empty'));
+  playback.refresh();
 }
 function annotation(c, i) {
   const card = node('article', '', c.kind + (i === selected ? ' active' : ''));
@@ -211,6 +227,17 @@ byId('search').oninput = transcript;
 byId('load').onclick = () => byId('importer').showModal();
 byId('close').onclick = () => byId('importer').close();
 byId('save').onclick = () => download('minutemap.json', JSON.stringify(session, null, 2), 'application/json');
+for (const format of ['srt', 'vtt']) {
+  byId(format).onclick = () => {
+    try {
+      const { text, skipped } = M.subtitles(session.items, format);
+      download('transcript.' + format, text, format === 'vtt' ? 'text/vtt' : 'application/x-subrip');
+      if (skipped) notify(l('Skipped ' + skipped + ' lines without timestamps.', '已略过 ' + skipped + ' 条无时间码原文。'));
+    } catch (err) {
+      notify(err.message);
+    }
+  };
+}
 byId('export').onclick = () => {
   if (!session.items.some((c) => c.kind !== 'none'))
     return notify(l('Mark a line before exporting.', '请先标记需要导出的片段。'));
@@ -222,26 +249,32 @@ byId('ics').onclick = () => {
   }
   download('actions.ics', M.calendar(session), 'text/calendar');
 };
+byId('raw').oninput = () => {
+  byId('file').value = '';
+  byId('apply').disabled = false;
+  byId('error').textContent = '';
+};
 byId('file').onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
   byId('apply').disabled = true;
-  byId('file').disabled = true;
+  byId('raw').disabled = byId('file').disabled = true;
   byId('error').textContent = '';
   try {
     if (file.size > 24 * 1024 * 1024) throw Error('File exceeds 24 MiB / 文件超过 24 MiB');
     byId('raw').value = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+    byId('apply').disabled = false;
   } catch (error) {
     byId('error').textContent = error.message;
   } finally {
-    byId('apply').disabled = false;
-    byId('file').disabled = false;
+    byId('raw').disabled = byId('file').disabled = false;
   }
 };
 byId('apply').onclick = () => {
   const raw = byId('raw').value.trim();
   try {
     const loaded = raw.startsWith('{') ? M.restore(raw) : fresh(l('Untitled meeting', '未命名会议'), raw);
+    playback.use(loaded.items);
     session = loaded;
     sample = false;
     selected = -1;

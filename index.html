@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src data: blob:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src data: blob:; media-src blob:">
   <title>MinuteMap · Transcript desk</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="core.js"></script>
+  <script defer src="playback.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -26,6 +27,25 @@
     <div id="track" aria-label="Transcript segments"></div>
     <div class="key"><span id="length"></span><span class="mark action" data-zh="待办">Action</span>
       <span class="mark decision" data-zh="决定">Decision</span><span class="mark note" data-zh="笔记">Note</span></div>
+  </section>
+  <section class="media-bar" aria-label="Media and subtitles / 媒体和字幕">
+    <input type="file" accept="audio/*,video/*" id="mediaFile" hidden>
+    <div class="media-tools">
+      <button id="openMedia"><svg viewBox="0 0 20 20" width="17" aria-hidden="true"><path d="M1 8v4m4-8v12m4-15v18m4-14v10m4-8v6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span data-zh="选择音视频">Open media</span></button>
+      <span id="mediaName"></span>
+      <span class="sub-label" data-zh="导出字幕">Subtitles</span>
+      <button id="srt">SRT ↓</button>
+      <button id="vtt">WebVTT ↓</button>
+    </div>
+    <div id="player" hidden>
+      <div id="native"></div>
+      <div class="play-tools">
+        <button id="rewind">−5 s</button>
+        <button id="forward">+5 s</button>
+        <button id="follow" aria-pressed="true" data-zh="跟随播放">Follow</button>
+        <button id="detach" data-zh="移除媒体">Detach</button>
+      </div>
+    </div>
   </section>
   <div class="switcher">
     <button id="terms" aria-pressed="true" data-zh="逐字稿">Transcript</button>

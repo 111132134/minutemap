@@ -138,6 +138,74 @@ small {
 #track button:focus-visible {
   outline-offset: -3px;
 }
+#track button.playing {
+  background: var(--ink);
+}
+.media-bar {
+  padding: 10px 0;
+  border-block: 1px solid var(--line);
+  margin: 4px 0 20px;
+}
+.media-tools,
+.play-tools,
+#openMedia,
+#player:not([hidden]) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.media-bar button {
+  padding: 7px 11px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--green);
+}
+.media-bar button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+#mediaName,
+.sub-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+#mediaName {
+  margin-right: auto;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.sub-label {
+  flex: none;
+}
+#player {
+  margin-top: 10px;
+}
+#native {
+  flex: 1;
+  min-width: 0;
+}
+#player audio,
+#player video {
+  display: block;
+  width: 100%;
+  max-height: 230px;
+  border-radius: 6px;
+}
+#player video {
+  background: #152731;
+}
+#player:has(video) {
+  flex-direction: column;
+}
+#player:has(video) #native {
+  width: 100%;
+}
+#follow[aria-pressed='true'] {
+  color: white;
+  border-color: var(--green);
+  background: var(--green);
+}
 .action {
   --shade: var(--action);
   --soft: #ffeadb;
@@ -199,30 +267,41 @@ h2 {
   background: white;
   border-top: 2px solid var(--ink);
 }
+#cues.listening {
+  max-height: min(65vh, 680px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.cueRow {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: start;
+  border-bottom: 1px solid #dce7ef;
+  padding: 0 19px;
+  position: relative;
+}
 .cue {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   text-align: left;
   width: 100%;
   background: none;
   border: none;
   border-radius: 0;
-  border-bottom: 1px solid #dce7ef;
   gap: 8px;
-  padding: 19px;
+  padding: 19px 0;
   scroll-margin: 90px;
-  position: relative;
 }
 
-.cue:last-child {
+.cueRow:last-child {
   border-bottom: none;
 }
-.cue:hover,
-.cue.active {
+.cueRow:hover,
+.cueRow.active {
   background: #f6faff;
 }
-.cue.active:before {
+.cueRow.active:before {
   content: '';
   position: absolute;
   width: 4px;
@@ -232,8 +311,25 @@ h2 {
   background: var(--shade, var(--ink));
 }
 .stamp {
-  padding-top: 4px;
+  margin-top: 15px;
+  padding: 8px 0;
   font-size: 11px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+}
+button.stamp {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--green);
+}
+.cueRow[aria-current='time'] {
+  background: #dbf4ed;
+  box-shadow: inset 0 0 0 1px #9ad3c5;
+}
+.cueRow[aria-current='time'] .stamp {
+  font-weight: 800;
+  color: #0c5147;
 }
 .quote {
   font-weight: 400;
@@ -390,6 +486,34 @@ dialog input {
   display: none;
 }
 @media (max-width: 850px) {
+  #player:not([hidden]) {
+    flex-direction: column;
+  }
+  #native {
+    width: 100%;
+  }
+  .media-tools {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #mediaName {
+    order: 4;
+    width: 100%;
+  }
+  #openMedia {
+    margin-right: auto;
+  }
+  .sub-label {
+    display: none;
+  }
+  .media-bar button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .play-tools {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
   .switcher {
     display: flex;
     margin-top: 14px;
@@ -438,13 +562,20 @@ dialog input {
   .sheet {
     padding: 17px;
   }
+  .cueRow {
+    display: block;
+    padding: 0;
+  }
   .cue {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 5px;
     padding: 15px;
   }
   .stamp {
-    grid-area: 1/1;
+    position: absolute;
+    left: 15px;
+    top: 8px;
+    margin: 0;
   }
   .quote {
     grid-area: 2/1/3/3;

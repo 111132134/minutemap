@@ -17,6 +17,90 @@ const MinuteMap = (() => {
     return parts.map((v) => String(v).padStart(2, '0')).join(':');
   }
 
+  const lastMs = 3600000000 - 1; // 999:59:59.999
+  function millis(seconds) {
+    const ms = Math.round(seconds * 1000);
+    if (!Number.isFinite(seconds) || seconds < 0 || ms > lastMs)
+      throw Error('Invalid timestamp / 时间码有误');
+    return ms;
+  }
+
+  // Keep source indices stable even if a pasted transcript is out of order.
+  function ranges(items) {
+    const timed = [];
+    items.forEach(({ start, end }, index) => {
+      if (start === null && end === null) return;
+      const a = millis(start);
+      const b = end === null ? null : millis(end);
+      if ((b !== null && b <= a) || a === lastMs)
+        throw Error('End must follow start by at least 1 ms / 字幕至少持续 1 毫秒');
+      timed.push({ start: a, end: b, index });
+    });
+    timed.sort((a, b) => a.start - b.start);
+    let next = lastMs;
+    for (let i = timed.length - 1; i >= 0; i--) {
+      const row = timed[i];
+      if (timed[i + 1]?.start > row.start) next = timed[i + 1].start;
+      if (row.end === null) row.end = Math.min(next, row.start + 6000);
+    }
+    return timed;
+  }
+
+  function currentLine(timed, seconds) {
+    const ms = Math.floor(seconds * 1000 + 1e-7);
+    let low = 0, high = timed.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (timed[middle].start <= ms) low = middle + 1;
+      else high = middle;
+    }
+    for (let i = low - 1; i >= 0; i--)
+      if (ms < timed[i].end) return timed[i].index;
+    return -1;
+  }
+
+  function subtitles(items, format) {
+    if (format !== 'srt' && format !== 'vtt') throw Error('Unknown subtitle format');
+    const srt = format === 'srt';
+    const timed = ranges(items);
+    if (!timed.length) throw Error('No timestamps to export / 没有可导出的时间码');
+    const stamp = ms => {
+      const parts = [Math.floor(ms / 3600000), Math.floor(ms / 60000) % 60, Math.floor(ms / 1000) % 60];
+      return parts.map(n => String(n).padStart(2, '0')).join(':') +
+        (srt ? ',' : '.') + String(ms % 1000).padStart(3, '0');
+    };
+    const lines = [];
+    const edges = [];
+    for (const { start, end, index } of timed) {
+      const { speaker, text } = items[index];
+      if (!text.trim()) throw Error('Missing cue text / 片段缺少内容');
+      lines[index] = (speaker ? speaker + ': ' + text : text)
+        .replace(/[\r\n\0]+/g, ' ').trim()
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      edges.push({ time: start, index, enter: true }, { time: end, index, enter: false });
+    }
+    edges.sort((a, b) => a.time - b.time);
+    // Split at starts and ends so simultaneous speakers share a subtitle.
+    // Bound expanded text before joining heavily overlapping inputs.
+    const active = new Set();
+    const blocks = srt ? [] : ['WEBVTT'];
+    let cursor = 0, count = 0, length = 0, visible = 0;
+    for (const { time, index, enter } of edges) {
+      if (time > cursor && active.size) {
+        length += visible + 48;
+        if (++count > 3000 || length > 2000000)
+          throw Error('Too many overlapping subtitles. Split the transcript / 字幕重叠过多，请分段导出');
+        const heading = (srt ? count + '\n' : '') + stamp(cursor) + ' --> ' + stamp(time);
+        blocks.push([heading, ...Array.from(active, i => lines[i])].join('\n'));
+      }
+      if (enter) active.add(index);
+      else active.delete(index);
+      visible += (enter ? 1 : -1) * (lines[index].length + 1);
+      cursor = time;
+    }
+    return { text: blocks.join('\n\n') + '\n', skipped: items.length - timed.length };
+  }
+
   function validDate(s) {
     if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(s)) return false;
     const d = new Date(s + 'T00:00:00Z');
@@ -81,11 +165,13 @@ const MinuteMap = (() => {
         .split('\n')
         .map((s) => s.trim())
         .filter(Boolean)) {
-        const match = line.match(/^\[([\d:.,]+)\]\s*(.*)$/);
+        const match = line.match(/^\[([\d:.,]+)\]\s*(.*)$/) ||
+          line.match(/^(\d{1,3}:\d{1,2}(?::\d{2})?(?:[.,]\d+)?)\s+(.+)$/);
         items.push(match ? cue(match[2], seconds(match[1])) : cue(line));
       }
     }
     if (items.length < 1 || items.length > 3000) throw Error('Expected 1–3000 cues / 需有 1 到 3000 个片段');
+    ranges(items);
     return items;
   }
 
@@ -114,6 +200,7 @@ const MinuteMap = (() => {
       )
     )
       throw Error('Invalid MinuteMap session / 项目文件格式有误');
+    ranges(obj.items);
     return obj;
   }
 
@@ -190,6 +277,6 @@ const MinuteMap = (() => {
     );
   }
 
-  return { parse, clock, validDate, kinds, restore, markdown, calendar };
+  return { parse, clock, validDate, kinds, restore, markdown, calendar, ranges, currentLine, subtitles };
 })();
 if (typeof module !== 'undefined') module.exports = MinuteMap;

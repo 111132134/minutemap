@@ -1,35 +1,37 @@
 # MinuteMap
 
-会上说“我去确认”，过两天再看记录，常常忘了这个“我”是谁。MinuteMap 把待办和原话放在一起，点右边的发言人就能回到那一句。
+把会议逐字稿和本地录音放在一起，点时间码回听，点原话记下决定和待办。录音和视频留在本机，页面不录音、不转写。
 
-![逐字稿中选中了北码头的决定，右边可以编辑任务和截止日期](docs/preview.png)
+![MinuteMap 文字稿、字幕导出和可编辑的会议纪要](docs/preview.png)
 
-下载仓库并解压，双击 `index.html`。示例里有两条决定和两件待办。点逐字稿里没有标记的一行，再选“待办”，就可以补上负责人和日期。手机宽度下点时间码能切回逐字稿。
+## 整理一次会议
 
-## 从文字稿开始
-
-点“导入文字稿”，选 [walk.vtt](examples/walk.vtt)，或粘贴下面几行。
+解压后双击 `index.html`。试试[两人同时说话的试音记录](examples/soundcheck.srt)，或点“导入文字稿”粘贴下面几行。
 
 ```text
 [00:04] 方晴：北码头几点开门？
-[00:22] 阿朔：决定：先走北码头，趁渔船还没返港。
-[00:41] 方晴：待办： @阿朔 2027-03-18 确认码头开放时间。
+00:22 阿朔：决定：先走北码头，趁渔船还没返港。
+[00:41.300] 方晴：待办： @阿朔 2027-03-18 确认码头开放时间。
 ```
 
-`决定：` 和 `待办：` 会触发标记。待办中的 `@名字` 和有效的 `YYYY-MM-DD` 日期会填入对应字段。普通对话要自己挑选。导入字幕请用 UTF-8 的 VTT 或 SRT，普通文本一行一句，可省略方括号中的时间。
+- “决定：”“待办：”会自动标记。待办里的 `@名字` 和有效的 `YYYY-MM-DD` 日期会填到对应字段。点普通对话可补笔记或更改分类。
+- 选择对应的音频或视频，用浏览器自带的播放器控制播放。点下划线时间码定位，点纪要里的来源回到原话。播放时高亮当前行。手动滚动逐字稿会暂停自动跟随。先清空搜索框，再点“跟随播放”恢复。
+- “保存项目”生成 JSON，含原文和编辑过的纪要。下次导入 JSON 后重新选择媒体文件。“导出纪要”生成 Markdown。“日历”导出有日期的未完成待办。页面不自动保存，请在刷新、关闭或更换文字稿前保存项目。
 
-- “保存项目”包含完整逐字稿和修改过的纪要。下次用同一个导入窗口读回 JSON。
-- “导出纪要”生成 Markdown，只含已标记的内容。
-- “日历”把尚未完成且有日期的待办写成全天事件，可以导入日历软件。
+## In English
 
-页面没有自动保存。离开、刷新或替换文字稿之前，先保存需要保留的修改。原始文本最多 200 万字符、3000 个片段。工具不录音，也不把音频转成文字。
+Open `index.html` locally. Try [walk.vtt](examples/walk.vtt) or import a UTF-8 VTT, SRT or plain text transcript. Prefix a turn with `Decision:`, `Action:` or `TODO:` to label it. Click any turn to add or edit a note.
 
-## English
+Choose a local recording your browser can play. Click an underlined timestamp to seek. Manual scrolling in the transcript suspends following. Clear the search field and click **Follow** to resume. Clicking a note's source takes you back to the quote.
 
-Open `index.html` after extracting the repository. The language button switches the controls without translating the meeting. Select any transcript line to make a note. Change its type in the notes pane. Clicking its timestamp takes you back to the source.
+Save the JSON session before closing or replacing the transcript. It includes the text and edits. Select your recording again after reopening. Markdown includes marked items only. Calendar files include open tasks with deadlines. The page does not record, transcribe or upload media.
 
-Import a UTF-8 WebVTT, SRT or plain text file. Use `Decision:`, `Action:` or `TODO:` at the beginning of a speaker's turn for automatic labels. The parser recognizes explicit markers only. It does not infer assignments from conversation.
+## 字幕 · Subtitles
 
-Save a JSON session before leaving the page or importing another meeting. That file includes the full transcript. Markdown exports include marked lines only. Calendar exports include open actions with deadlines as all-day events. Files are processed in the tab. No server or account is required.
+SRT 和 WebVTT 使用带时间码的原文，按开始时间排序。未标时间的行留在项目里。只写开始时间时，字幕显示到下个时间码，最长 6 秒。重叠部分会同时显示两人原话。原文和展开后的字幕各限 200 万字符、3000 个片段。
 
-Run `node --test` with Node 20+ for the parser and exporters. [MIT](LICENSE) · #deClaude
+SRT and WebVTT exports use the original words, sorted by start time. Untimed turns stay in the session. A start-only cue lasts until the next timestamp or six seconds, whichever comes first. Overlapping voices share the screen. Both input and expanded subtitles are limited to two million characters and 3,000 cues.
+
+Run `node --test` with Node 20+ to check parsing, playback timing and exports. 在项目目录运行同一命令可测试解析、时间定位和导出。
+
+[MIT](LICENSE) · #deClaude
